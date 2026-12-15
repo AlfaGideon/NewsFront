@@ -24,7 +24,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          {
+            echo "::error::Build failed. Last log lines:"
+            grep -E "^(e: |error:|FAILURE|\* What went wrong)" -A 3 build.log | head -60
+            echo "---"
+            tail -40 build.log
+          } | sed 's/^/::error::/' | head -c 60000
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
