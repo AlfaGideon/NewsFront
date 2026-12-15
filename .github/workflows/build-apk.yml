@@ -34,7 +34,7 @@ jobs:
         run: |
           {
             echo "::error::Build failed. Root cause:"
-            grep -E "(Caused by|error:|invalid symbol|Failed to parse|\* What went wrong)" -A 4 build.log | head -80
+            grep -E "(^e: |^w: |error:|invalid symbol|Failed to parse|\* What went wrong|Compilation error)" -A 2 build.log | head -100
             echo "---"
             tail -30 build.log
           } | sed 's/^/::error::/' | head -c 60000
