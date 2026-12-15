@@ -65,7 +65,7 @@ class SourceAdapter(
 
         b.root.setOnLongClickListener {
             if (item.source.custom && onLongClick != null) {
-                onLongClick(item.source)
+                onLongClick?.invoke(item.source)
                 true
             } else {
                 false

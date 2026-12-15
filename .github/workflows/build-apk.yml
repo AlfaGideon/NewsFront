@@ -32,12 +32,11 @@ jobs:
       - name: Report build errors
         if: failure()
         run: |
-          {
-            echo "::error::Build failed. Root cause:"
-            grep -E "(^e: |^w: |error:|invalid symbol|Failed to parse|\* What went wrong|Compilation error)" -A 2 build.log | head -100
-            echo "---"
-            tail -30 build.log
-          } | sed 's/^/::error::/' | head -c 60000
+          join_ann() { sed 's/%/%%/g' | awk 'BEGIN{ORS=""} NR>1{print "%0A"} {print}'; }
+          ERRORS=$(grep -E "^e: |error: |invalid symbol|Failed to parse|Exception" build.log | head -40 | join_ann)
+          echo "::error title=Build failed::${ERRORS:-No detailed errors found. See log tail.}"
+          TAIL=$(tail -25 build.log | join_ann)
+          echo "::error title=Log tail::${TAIL}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
