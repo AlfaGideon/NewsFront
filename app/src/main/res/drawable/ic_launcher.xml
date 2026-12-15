@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Фон: скруглённый квадрат -->
+    <path
+        android:pathData="M12,2 H36 A10,10 0 0,1 46,12 V36 A10,10 0 0,1 36,46 H12 A10,10 0 0,1 2,36 V12 A10,10 0 0,1 12,2 Z"
+        android:fillColor="#1565C0" />
+    <!-- Газетные строки -->
+    <path
+        android:pathData="M10,12 H38 V17 H10 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M10,21 H38 V26 H10 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M10,30 H28 V35 H10 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M32,30 H38 V35 H32 Z"
+        android:fillColor="#90CAF9" />
+</vector>

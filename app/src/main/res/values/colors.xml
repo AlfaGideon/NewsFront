@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1565C0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_secondary">#757575</color>
+
+    <color name="origin_ru_bg">#F3E5F5</color>
+    <color name="origin_ru_fg">#6A1B9A</color>
+    <color name="origin_ua_bg">#E1F5FE</color>
+    <color name="origin_ua_fg">#01579B</color>
+    <color name="origin_world_bg">#ECEFF1</color>
+    <color name="origin_world_fg">#455A64</color>
+</resources>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NewsFront</string>
+
+    <!-- Навигация -->
+    <string name="nav_feed">Лента</string>
+    <string name="nav_assessment">Оценка</string>
+    <string name="nav_sources">Источники</string>
+
+    <!-- Лента -->
+    <string name="filter_all">Все</string>
+    <string name="filter_ru">Россия</string>
+    <string name="filter_ua">Украина</string>
+    <string name="filter_world">Мир</string>
+    <string name="status_updated">Обновлено %1$s</string>
+    <string name="status_count">Материалов: %1$d</string>
+    <string name="status_failed">Недоступно источников: %1$d</string>
+    <string name="empty_feed">Пока нет материалов.\nПотяните вниз, чтобы обновить.</string>
+    <string name="empty_loading">Загрузка лент…</string>
+    <string name="empty_error">Не удалось загрузить материалы.\nПроверьте подключение к сети.</string>
+    <string name="meta_line">%1$s · %2$s</string>
+    <string name="tension_percent">Напряж. %1$d%%</string>
+    <string name="open_link_error">Не удалось открыть ссылку</string>
+
+    <!-- Оценка -->
+    <string name="index_title">Индекс напряжённости (24 ч)</string>
+    <string name="index_disclaimer">Автоматическая оценка по ключевым словам\nза последние 24 часа. Не является вердиктом.</string>
+    <string name="assessment_waiting">Ожидание данных…</string>
+    <string name="assessment_total">Материалов за 24 часа: %1$d</string>
+    <string name="trend_title">Динамика по часам</string>
+    <string name="balance_title">Баланс источников (24 ч)</string>
+    <string name="balance_percent">%1$d · %2$d%%</string>
+    <string name="top_title">Самые напряжённые материалы</string>
+
+    <!-- Источники -->
+    <string name="section_builtin">Встроенные источники</string>
+    <string name="section_custom">Свои RSS-источники</string>
+    <string name="section_settings">Настройки</string>
+    <string name="custom_empty_hint">Нет своих источников. Добавьте RSS-ссылку вручную.</string>
+    <string name="add_source">Добавить</string>
+    <string name="add_source_title">Новый источник</string>
+    <string name="add_source_invalid">Укажите название и корректный URL (http/https)</string>
+    <string name="hint_source_name">Название</string>
+    <string name="hint_source_url">https://example.com/rss</string>
+    <string name="remove_source_title">Удалить источник?</string>
+    <string name="remove_source_message">Источник «%1$s» будет удалён.</string>
+    <string name="remove">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="save">Сохранить</string>
+    <string name="add">Добавить</string>
+    <string name="source_status_ok">доступен</string>
+    <string name="source_status_error">ошибка загрузки</string>
+    <string name="source_status_off">выключен</string>
+
+    <!-- Настройки -->
+    <string name="keywords_title">Ключевые слова</string>
+    <string name="keywords_message">Через запятую. Материал попадёт в ленту, если содержит хотя бы одно слово.</string>
+    <string name="interval_title">Интервал обновления</string>
+    <string name="interval_15">15 минут</string>
+    <string name="interval_30">30 минут</string>
+    <string name="interval_60">1 час</string>
+    <string name="interval_180">3 часа</string>
+    <string name="notifications_title">Уведомления о сводке</string>
+    <string name="refresh_now">Обновить сейчас</string>
+    <string name="refresh_started">Обновление запущено</string>
+</resources>

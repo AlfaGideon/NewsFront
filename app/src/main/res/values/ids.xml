@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="radio_origin_ru" type="id" />
+    <item name="radio_origin_ua" type="id" />
+    <item name="radio_origin_world" type="id" />
+</resources>
