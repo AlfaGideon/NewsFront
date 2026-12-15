@@ -59,9 +59,9 @@ class SourceAdapter(
             }
         )
 
-        b.switch.setOnCheckedChangeListener(null)
-        b.switch.isChecked = item.enabled
-        b.switch.setOnCheckedChangeListener { _, checked -> onToggle(item.source, checked) }
+        b.switchView.setOnCheckedChangeListener(null)
+        b.switchView.isChecked = item.enabled
+        b.switchView.setOnCheckedChangeListener { _, checked -> onToggle(item.source, checked) }
 
         b.root.setOnLongClickListener {
             if (item.source.custom && onLongClick != null) {
