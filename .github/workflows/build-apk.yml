@@ -5,6 +5,9 @@ on:
     branches: [main, 'arena/**']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -45,3 +48,29 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to apk branch
+        if: success()
+        run: |
+          set -e
+          cp app/build/outputs/apk/debug/app-debug.apk NewsFront-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan apk
+          git rm -rf --quiet .
+          git add -f NewsFront-debug.apk
+          git commit -q -m "NewsFront debug APK ${{ github.sha }}"
+          git push -qf origin HEAD:apk
+
+      - name: Publish continuous release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh release view continuous --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create continuous --repo "$GITHUB_REPOSITORY" \
+              --prerelease --title "NewsFront (continuous)" \
+              --notes "Автоматическая сборка debug APK из ветки по умолчанию."
+          gh release upload continuous app/build/outputs/apk/debug/app-debug.apk#NewsFront-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
