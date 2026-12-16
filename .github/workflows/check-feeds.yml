@@ -6,6 +6,7 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'scripts/probe_feeds.py'
+      - 'scripts/test_translation.py'
       - '.github/workflows/check-feeds.yml'
       - 'app/src/main/java/com/newsfront/app/data/DefaultSources.kt'
 
