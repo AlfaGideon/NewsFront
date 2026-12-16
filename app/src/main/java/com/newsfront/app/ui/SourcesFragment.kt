@@ -18,13 +18,13 @@ import com.newsfront.app.data.Origin
 import com.newsfront.app.data.SettingsStore
 import com.newsfront.app.data.SourceDef
 import com.newsfront.app.databinding.FragmentSourcesBinding
-import com.newsfront.app.work.WorkScheduler
 import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
- * Экран «Источники»: включение/выключение лент, добавление своих RSS,
- * ключевые слова, интервал обновления и уведомления.
+ * Раздел «Источники»: включение/выключение лент, статусы загрузки,
+ * добавление и удаление своих RSS-источников.
+ * Настройки вынесены в отдельный раздел «Настройки».
  */
 class SourcesFragment : Fragment(R.layout.fragment_sources) {
 
@@ -53,12 +53,6 @@ class SourcesFragment : Fragment(R.layout.fragment_sources) {
         b.recyclerCustom.isNestedScrollingEnabled = false
 
         b.addSourceButton.setOnClickListener { showAddDialog() }
-        b.keywordsRow.setOnClickListener { showKeywordsDialog() }
-        b.intervalRow.setOnClickListener { showIntervalDialog() }
-        b.refreshNowButton.setOnClickListener {
-            viewModel.refresh()
-            Toast.makeText(requireContext(), R.string.refresh_started, Toast.LENGTH_SHORT).show()
-        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -92,23 +86,6 @@ class SourcesFragment : Fragment(R.layout.fragment_sources) {
         )
 
         b.customHint.visibility = if (customs.isEmpty()) View.VISIBLE else View.GONE
-
-        b.keywordsValue.text = settings.keywordsCsv
-            .split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            .let { if (it.size <= 4) it.joinToString(", ") else it.take(4).joinToString(", ") + " …" }
-
-        b.intervalValue.text = when (settings.refreshIntervalMinutes) {
-            15 -> getString(R.string.interval_15)
-            30 -> getString(R.string.interval_30)
-            60 -> getString(R.string.interval_60)
-            else -> getString(R.string.interval_180)
-        }
-
-        b.notificationsSwitch.setOnCheckedChangeListener(null)
-        b.notificationsSwitch.isChecked = settings.notificationsEnabled
-        b.notificationsSwitch.setOnCheckedChangeListener { _, checked ->
-            settings.notificationsEnabled = checked
-        }
     }
 
     private fun toggleSource(source: SourceDef, enabled: Boolean) {
@@ -203,46 +180,6 @@ class SourcesFragment : Fragment(R.layout.fragment_sources) {
             isChecked = checked
         }
         addView(button)
-    }
-
-    private fun showKeywordsDialog() {
-        val input = EditText(requireContext()).apply {
-            setText(settings.keywordsCsv)
-            setSelection(text.length)
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.keywords_title)
-            .setMessage(R.string.keywords_message)
-            .setView(input)
-            .setPositiveButton(R.string.save) { _, _ ->
-                settings.keywordsCsv = input.text.toString()
-                render()
-                viewModel.refresh()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun showIntervalDialog() {
-        val labels = arrayOf(
-            getString(R.string.interval_15),
-            getString(R.string.interval_30),
-            getString(R.string.interval_60),
-            getString(R.string.interval_180)
-        )
-        val values = intArrayOf(15, 30, 60, 180)
-        val current = values.indexOf(settings.refreshIntervalMinutes).coerceAtLeast(0)
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.interval_title)
-            .setSingleChoiceItems(labels, current) { dialog, which ->
-                settings.refreshIntervalMinutes = values[which]
-                WorkScheduler.schedule(requireContext(), values[which])
-                render()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     override fun onDestroyView() {

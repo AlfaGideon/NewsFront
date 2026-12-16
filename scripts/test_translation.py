@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 PAIRS = [
     ("en-ru", "The meeting ended without an agreement between the sides.", "en", "ru"),
     ("uk-ru", "Президент повідомив про нові обстріли вздовж лінії фронту.", "uk", "ru"),
-    ("ru-uk", "Сторона обговорила умови припинення вогню на наступний тиждень.", "ru", "uk"),
+    ("ru-uk", "Сторона обсудила условия прекращения огня на следующей неделе.", "ru", "uk"),
     ("ru-en", "Переговоры продолжились во вторник в закрытом формате.", "ru", "en"),
 ]
 
@@ -33,8 +33,9 @@ LIBRE_ENDPOINTS = [
 MYMEMORY = ("mymemory", "https://api.mymemory.translated.net/get")
 
 ERROR_MARKERS = (
-    "please select two distinct", "mymemory warning", "quota",
-    "api key", "unauthorized", "invalid", "rate limit",
+    "please select two distinct", "mymemory warning", "quota exceeded",
+    "api key", "unauthorized", "invalid language pair", "rate limit",
+    "you used all available",
 )
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

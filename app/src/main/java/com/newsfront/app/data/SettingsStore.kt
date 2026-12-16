@@ -37,6 +37,20 @@ class SettingsStore(context: Context) {
             prefs.edit().putLong(KEY_LAST_NOTIFY, value).apply()
         }
 
+    /** Язык читателя: куда переводить статьи (ru / uk / en). */
+    var readerLang: String
+        get() = prefs.getString(KEY_READER_LANG, null) ?: "ru"
+        set(value) {
+            prefs.edit().putString(KEY_READER_LANG, value).apply()
+        }
+
+    /** Автоматически переводить статьи на язык читателя при открытии. */
+    var autoTranslate: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_TRANSLATE, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_TRANSLATE, value).apply()
+        }
+
     fun keywords(): List<String> =
         keywordsCsv.split(",")
             .map { it.trim().lowercase(java.util.Locale.ROOT) }
@@ -126,6 +140,8 @@ class SettingsStore(context: Context) {
         private const val KEY_CUSTOM = "custom_sources"
         private const val KEY_LAST_NOTIFY = "last_notify"
         private const val KEY_ENABLED_VERSION = "enabled_version"
+        private const val KEY_READER_LANG = "reader_lang"
+        private const val KEY_AUTO_TRANSLATE = "auto_translate"
 
         const val DEFAULT_KEYWORDS =
             "украин,україн,росси,россия,росія,російськ,росі,путин,путін," +

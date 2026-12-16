@@ -93,7 +93,7 @@ class ReaderActivity : AppCompatActivity() {
 
         renderParagraphs(state.shown)
 
-        // Кнопка перевода в тулбаре
+        // Кнопка перевода в тулбаре: показываем только когда перевод уместен
         menuTranslate?.let { item ->
             when {
                 state.loading -> item.isVisible = false
@@ -108,14 +108,11 @@ class ReaderActivity : AppCompatActivity() {
                     item.isVisible = true
                     item.title = getString(R.string.translate_original)
                 }
-                state.translated -> {
+                state.translated || state.canTranslate -> {
                     item.isVisible = true
-                    item.title = getString(R.string.translate_toggle)
+                    item.title = TranslationService.readerLangLabel(state.readerLang)
                 }
-                else -> {
-                    item.isVisible = true
-                    item.title = TranslationService.targetLabel(state.targetLang)
-                }
+                else -> item.isVisible = false
             }
         }
 

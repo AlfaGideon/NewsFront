@@ -35,7 +35,8 @@ class MainActivity : AppCompatActivity() {
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_feed, R.id.nav_assessment, R.id.nav_sources -> {
+                R.id.nav_feed, R.id.nav_assessment,
+                R.id.nav_sources, R.id.nav_settings -> {
                     selectFragment(item.itemId)
                     true
                 }
@@ -70,6 +71,7 @@ class MainActivity : AppCompatActivity() {
     private fun createFragment(id: Int): Fragment = when (id) {
         R.id.nav_assessment -> AssessmentFragment()
         R.id.nav_sources -> SourcesFragment()
+        R.id.nav_settings -> SettingsFragment()
         else -> FeedFragment()
     }
 

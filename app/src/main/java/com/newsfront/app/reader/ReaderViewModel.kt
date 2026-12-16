@@ -1,7 +1,9 @@
 package com.newsfront.app.reader
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.newsfront.app.data.SettingsStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,15 +25,24 @@ data class ReaderState(
     /** Есть ли готовый перевод. */
     val translated: Boolean = false,
     val translating: Boolean = false,
-    /** Прогресс перевода: сколько абзацев уже переведено. */
     val translateProgress: Int = 0,
     val translateTotal: Int = 0,
     val showTranslation: Boolean = false,
-    val targetLang: String = "ru",
+    /** Язык читателя (куда переводим) и язык статьи. */
+    val readerLang: String = "ru",
+    val sourceLang: String = "en",
+    /** Можно ли переводить (язык статьи ≠ языку читателя). */
+    val canTranslate: Boolean = false,
     val errorToast: String? = null
 )
 
-class ReaderViewModel : ViewModel() {
+/**
+ * Логика читалки: загрузка полного текста, автоперевод на язык
+ * читателя (если включён в настройках) и ручное переключение.
+ */
+class ReaderViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settings = SettingsStore(app)
 
     private val _state = MutableStateFlow(ReaderState())
     val state: StateFlow<ReaderState> = _state.asStateFlow()
@@ -51,39 +62,54 @@ class ReaderViewModel : ViewModel() {
     ) {
         if (_state.value.title.isNotEmpty()) return // уже загружено (поворот экрана)
 
+        val readerLang = settings.readerLang
         _state.value = _state.value.copy(
             title = title, sourceName = sourceName, publishedAt = publishedAt,
             originLabel = originLabel, tensionPercent = tensionPercent,
-            loading = true, error = null
+            loading = true, error = null, readerLang = readerLang
         )
-        val target = TranslationService.targetFor("$title $snippet")
-        _state.value = _state.value.copy(targetLang = target)
 
         viewModelScope.launch {
             try {
                 val loaded = ArticleLoader.load(link, snippet)
                 originals = loaded.paragraphs
-                _state.value = _state.value.copy(
-                    loading = false,
-                    shown = originals,
-                    note = loaded.note
-                )
+                onOriginalsReady(loaded.note)
             } catch (e: Exception) {
                 val fallback = splitFallback(snippet)
                 originals = fallback
                 _state.value = _state.value.copy(
-                    loading = false,
-                    shown = fallback,
                     note = if (fallback.isNotEmpty()) {
                         "Страница недоступна — показано описание из ленты."
                     } else null,
                     error = if (fallback.isEmpty()) describe(e) else null
                 )
+                onOriginalsReady(null)
             }
         }
     }
 
-    /** Включает/выключает перевод; повторное нажатие во время перевода отменяет. */
+    private fun onOriginalsReady(note: String?) {
+        val fullText = (_state.value.title + " " + originals.joinToString(" ")).trim()
+        val sourceLang = TranslationService.detectLang(fullText)
+        val readerLang = settings.readerLang
+        val canTranslate = sourceLang != readerLang && originals.isNotEmpty()
+
+        _state.value = _state.value.copy(
+            loading = false,
+            shown = originals,
+            note = note ?: _state.value.note,
+            sourceLang = sourceLang,
+            readerLang = readerLang,
+            canTranslate = canTranslate
+        )
+
+        // Автоперевод: если включён в настройках и язык статьи отличается.
+        if (canTranslate && settings.autoTranslate) {
+            startTranslation()
+        }
+    }
+
+    /** Кнопка в тулбаре: отмена перевода / переключение / запуск. */
     fun toggleTranslate() {
         val s = _state.value
         if (s.translating) {
@@ -98,7 +124,12 @@ class ReaderViewModel : ViewModel() {
             )
             return
         }
-        if (originals.isEmpty()) return
+        startTranslation()
+    }
+
+    private fun startTranslation() {
+        val s = _state.value
+        if (!s.canTranslate || originals.isEmpty()) return
 
         translated = originals
         translateJob = viewModelScope.launch {
@@ -107,7 +138,9 @@ class ReaderViewModel : ViewModel() {
                 translateTotal = originals.size, errorToast = null
             )
             try {
-                TranslationService.translateAll(originals, s.targetLang) { idx, text ->
+                TranslationService.translateAll(
+                    originals, s.sourceLang, s.readerLang
+                ) { idx, text ->
                     translated = translated.toMutableList().also { it[idx] = text }
                     _state.value = _state.value.copy(
                         translateProgress = idx + 1,
@@ -124,9 +157,11 @@ class ReaderViewModel : ViewModel() {
                     translating = false,
                     translated = done > 0,
                     showTranslation = done > 0,
-                    shown = if (done > 0) translated.take(done) + originals.drop(done)
-                    else originals,
-                    errorToast = "Перевод не удался: ${TranslationService.describeError(e)}"
+                    shown = if (done > 0) {
+                        translated.take(done) + originals.drop(done)
+                    } else originals,
+                    errorToast = "Перевод недоступен: " +
+                        TranslationService.describeError(e)
                 )
             }
         }
