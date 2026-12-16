@@ -82,7 +82,10 @@ object DefaultSources {
             id = "espreso",
             name = "Еспресо",
             origin = Origin.UA,
-            url = "https://espreso.tv/rss"
+            url = "https://espreso.tv/rss",
+            // Часть IP (проверено из дата-центра) получает 403 —
+            // включите вручную, если лента открывается на вашем устройстве.
+            enabledByDefault = false
         ),
 
         // --- Международные ---
