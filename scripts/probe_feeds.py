@@ -20,6 +20,22 @@ CANDIDATES = [
     ("world", "f24-ru-rl", "https://www.france24.com/ru/rss"),
     ("world", "ap-rl", "https://apnews.com/hub/ap-top-news.rss"),
     ("world", "currenttime-rl", "https://www.currenttime.tv/rss"),
+    # волна 4: расширение RSS + соцсети через RSSHub (github.com/DIYgod/RSSHub)
+    ("world", "guardian", "https://www.theguardian.com/world/rss"),
+    ("world", "aljazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    ("world", "npr", "https://feeds.npr.org/1001/rss.xml"),
+    ("world", "nyt-world", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
+    ("world", "cbc", "https://www.cbc.ca/webfeed/rss/rss-topstories"),
+    ("world", "gdelt-a", "https://api.gdeltproject.org/api/v2/rss/summary?query=ukrain%20OR%20russia%20war&format=rss"),
+    ("world", "gdelt-b", "https://api.gdeltproject.org/api/v2/rss/summary?query=(ukrain*%20OR%20russia)&mode=artlist&maxrecords=50&format=rss"),
+    ("social", "tg-mod_russia", "https://rsshub.app/telegram/channel/mod_russia"),
+    ("social", "tg-rian_ru", "https://rsshub.app/telegram/channel/rian_ru"),
+    ("social", "tg-ukrinform", "https://rsshub.app/telegram/channel/ukrinform"),
+    ("social", "tg-skynews", "https://rsshub.app/telegram/channel/skynews"),
+    ("social", "tg-bbcrussian", "https://rsshub.app/telegram/channel/bbcrussian"),
+    ("social", "tg-dw_russian", "https://rsshub.app/telegram/channel/dw_russian"),
+    ("social", "tg-mod@mirror", "https://rsshub.rssforever.com/telegram/channel/mod_russia"),
+    ("social", "tg-rian@mirror", "https://rsshub.rssforever.com/telegram/channel/rian_ru"),
 ]
 
 
@@ -86,7 +102,8 @@ def main():
     lines = ["# Отчёт по RSS-лентам", ""]
     for section, title in (("app", "Источники приложения"),
                            ("ru", "Кандидаты РФ"), ("ua", "Кандидаты UA"),
-                           ("world", "Кандидаты мир")):
+                           ("world", "Кандидаты мир"),
+                           ("social", "Соцсети (RSSHub/Telegram)")):
         rows = [r for r in results if r["kind"] == section]
         if not rows:
             continue
@@ -103,6 +120,24 @@ def main():
 
     fails = [r for r in results if not (r["is_feed"] and r["items"] > 0)]
     lines.append(f"Итого: {len(results) - len(fails)} OK, {len(fails)} FAIL")
+    lines.append("")
+
+    # Ридер-прокси r.jina.ai: нужен для полных текстов заблокированных
+    # сайтов (BBC, CNN и т.п.) — проверяем keyless-доступ.
+    lines += ["## Ридер-прокси", ""]
+    jina_url = "https://r.jina.ai/https://www.bbc.com/news"
+    try:
+        req = urllib.request.Request(jina_url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            body = r.read(200_000).decode("utf-8", "ignore")
+        ok = r.status == 200 and len(body) > 500
+        err = "" if ok else f"слишком короткий ответ ({len(body)})"
+        status = f"OK {r.status}"
+    except Exception as e:
+        ok, status = False, "FAIL"
+        err = f"{type(e).__name__}: {str(e)[:80]}"
+    lines.append(f"| r.jina.ai | {status} | символов: {len(body) if 'body' in dir() else 0} | {err} |")
+    lines.append("")
 
     md = "\n".join(lines) + "\n"
     with open("feed-status.md", "w", encoding="utf-8") as f:
