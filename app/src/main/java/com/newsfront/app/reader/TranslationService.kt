@@ -78,10 +78,12 @@ object TranslationService {
         var ukSigns = 0
         for (ch in sample) {
             when {
-                ch in 'А'..'я' || ch == 'ё' || ch == 'Ё' -> {
+                // Буквы украинского, НЕ входящие в диапазон А..я (і,ї,є,ґ)
+                ch in "іїєґІЇЄҐ" -> {
                     cyrillic++
-                    if (ch in listOf('і', 'ї', 'є', 'ґ', 'І', 'Ї', 'Є', 'Ґ')) ukSigns++
+                    ukSigns++
                 }
+                ch in 'А'..'я' || ch == 'ё' || ch == 'Ё' -> cyrillic++
                 ch in 'a'..'z' || ch in 'A'..'Z' -> latin++
             }
         }

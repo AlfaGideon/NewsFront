@@ -121,6 +121,38 @@ object DefaultSources {
             name = "Euronews (рус.)",
             origin = Origin.WORLD,
             url = "https://ru.euronews.com/rss"
+        ),
+
+        // --- v1.3: англоязычная международка (полные тексты — через прокси-ридер) ---
+        SourceDef(
+            id = "guardian",
+            name = "The Guardian",
+            origin = Origin.WORLD,
+            url = "https://www.theguardian.com/world/rss"
+        ),
+        SourceDef(
+            id = "aljazeera",
+            name = "Al Jazeera",
+            origin = Origin.WORLD,
+            url = "https://www.aljazeera.com/xml/rss/all.xml"
+        ),
+        SourceDef(
+            id = "npr",
+            name = "NPR News",
+            origin = Origin.WORLD,
+            url = "https://feeds.npr.org/1001/rss.xml"
+        ),
+        SourceDef(
+            id = "nyt_world",
+            name = "NYT — World",
+            origin = Origin.WORLD,
+            url = "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+        ),
+        SourceDef(
+            id = "cbc",
+            name = "CBC News",
+            origin = Origin.WORLD,
+            url = "https://www.cbc.ca/webfeed/rss/rss-topstories"
         )
     )
 

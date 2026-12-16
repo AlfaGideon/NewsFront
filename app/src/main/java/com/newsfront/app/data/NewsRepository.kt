@@ -166,8 +166,33 @@ class NewsRepository private constructor(context: Context) {
     private fun matchesKeywords(text: String, keywords: List<String>): Boolean {
         if (keywords.isEmpty()) return true
         val lower = text.lowercase(java.util.Locale.ROOT)
-        return keywords.any { lower.contains(it) }
+        val hasKeyword = keywords.any { lower.contains(it) }
+        if (!hasKeyword) return false
+
+        // Защита от шума: спорт/погода/сериалы/городское хозяйство
+        // не должны проходить в ленту, даже если совпали со словом
+        // вроде «атака» («терак в игре», «град в теплицах»).
+        val hasNoise = NOISE_KEYWORDS.any { lower.contains(it) }
+        if (!hasNoise) return true
+        return HIGH_INTENSITY_KEYWORDS.any { lower.contains(it) }
     }
+
+    /** Слова-шум: почти всегда означают новость вне темы конфликта. */
+    private val NOISE_KEYWORDS = listOf(
+        "футбол", "баскетбол", "хокке", "чемпионат", "олимпиад",
+        "сериал", "фильм", "трейлер", "премьера сериала",
+        "погода", "циклон", "ураган", "град",
+        "теннис", "бокс",
+    )
+
+    /** Прямые военные слова: перекрывают шум («премьера сериала "Война"»). */
+    private val HIGH_INTENSITY_KEYWORDS = listOf(
+        "война", "війна", "обстрел", "обстріл", "shelling",
+        "зеленск", "zelensk", "путин", "putin",
+        "перемирие", "ceasefire", "мобилиз", "mobiliz",
+        "зсу", "всу", "бахмут", "херсон", "фронт",
+        "бойов", "вторжен", "invasion", "наступлен", "killed", "загинув",
+    )
 
     private fun sha1(input: String): String {
         val digest = MessageDigest.getInstance("SHA-1")
