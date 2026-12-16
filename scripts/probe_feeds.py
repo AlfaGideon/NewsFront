@@ -6,6 +6,7 @@ import time
 import json
 import urllib.request
 import urllib.error
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 APP_KT = "app/src/main/java/com/newsfront/app/data/DefaultSources.kt"
@@ -122,21 +123,40 @@ def main():
     lines.append(f"Итого: {len(results) - len(fails)} OK, {len(fails)} FAIL")
     lines.append("")
 
-    # Ридер-прокси r.jina.ai: нужен для полных текстов заблокированных
-    # сайтов (BBC, CNN и т.п.) — проверяем keyless-доступ.
-    lines += ["## Ридер-прокси", ""]
-    jina_url = "https://r.jina.ai/https://www.bbc.com/news"
-    try:
-        req = urllib.request.Request(jina_url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            body = r.read(200_000).decode("utf-8", "ignore")
-        ok = r.status == 200 and len(body) > 500
-        err = "" if ok else f"слишком короткий ответ ({len(body)})"
-        status = f"OK {r.status}"
-    except Exception as e:
-        ok, status = False, "FAIL"
-        err = f"{type(e).__name__}: {str(e)[:80]}"
-    lines.append(f"| r.jina.ai | {status} | символов: {len(body) if 'body' in dir() else 0} | {err} |")
+    # Стратегии чтения полного текста (гонка в ArticleLoader):
+    # ридер-прокси, серверные зеркала (обход 403 по IP), архив Wayback.
+    lines += ["## Ридер-прокси и обход блокировок", ""]
+
+    def check_reader(label, url, min_len=500, must_contain=None):
+        body = ""
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                status = f"OK {resp.status}"
+                body = resp.read(300_000).decode("utf-8", "ignore")
+            ok = len(body) >= min_len
+            if ok and must_contain and must_contain not in body:
+                ok = False
+            err = "" if ok else f"пусто/коротко ({len(body)})"
+        except Exception as e:
+            status, err = "FAIL", f"{type(e).__name__}: {str(e)[:80]}"
+        lines.append(f"| {label} | {status} | символов: {len(body)} | {err} |")
+
+    check_reader("r.jina.ai (bbc)", "https://r.jina.ai/https://www.bbc.com/news")
+    check_reader(
+        "allorigins (lenta.ru)",
+        "https://api.allorigins.win/raw?url=" + urllib.parse.quote("https://lenta.ru/", safe=""),
+    )
+    check_reader(
+        "codetabs (lenta.ru)",
+        "https://api.codetabs.com/v1/proxy/?quest=" + urllib.parse.quote("https://lenta.ru/", safe=""),
+    )
+    check_reader(
+        "wayback-api (lenta.ru)",
+        "https://archive.org/wayback/available?url=" + urllib.parse.quote("https://lenta.ru/", safe=""),
+        min_len=50,
+        must_contain="archived_snapshots",
+    )
     lines.append("")
 
     md = "\n".join(lines) + "\n"
