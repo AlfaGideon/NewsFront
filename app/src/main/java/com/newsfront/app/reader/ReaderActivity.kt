@@ -148,16 +148,15 @@ class ReaderActivity : AppCompatActivity() {
             val tv = TextView(this)
             tv.text = p
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            tv.lineSpacingExtra = 6f * resources.displayMetrics.density
+            tv.setLineSpacing(6f * resources.displayMetrics.density, 1f)
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             lp.topMargin = (12 * resources.displayMetrics.density).toInt()
             tv.layoutParams = lp
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
-                tv.justificationMode = TextView.JUSTIFICATION_MODE_INTER_WORD
-            }
+            // JUSTIFICATION_MODE_INTER_WORD = 1 (API 26+)
+            tv.setJustificationMode(1)
             container.addView(tv)
         }
     }
