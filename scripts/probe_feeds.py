@@ -152,6 +152,10 @@ def main():
         "https://api.codetabs.com/v1/proxy/?quest=" + urllib.parse.quote("https://lenta.ru/", safe=""),
     )
     check_reader(
+        "corsproxy (lenta.ru)",
+        "https://corsproxy.io/?url=" + urllib.parse.quote("https://lenta.ru/", safe=""),
+    )
+    check_reader(
         "wayback-api (lenta.ru)",
         "https://archive.org/wayback/available?url=" + urllib.parse.quote("https://lenta.ru/", safe=""),
         min_len=50,

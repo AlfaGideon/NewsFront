@@ -60,6 +60,7 @@ object ArticleLoader {
     /** Серверные зеркала: получают страницу со своего IP. */
     private const val ALLORIGINS = "https://api.allorigins.win/raw?url="
     private const val CODETABS = "https://api.codetabs.com/v1/proxy/?quest="
+    private const val CORSPROXY = "https://corsproxy.io/?url="
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
@@ -79,6 +80,7 @@ object ArticleLoader {
                 Strategy("reader", 14_000) { viaReader(url) },
                 Strategy("allorigins", 12_000) { viaProxy(ALLORIGINS, url) },
                 Strategy("codetabs", 12_000) { viaProxy(CODETABS, url) },
+                Strategy("corsproxy", 12_000) { viaProxy(CORSPROXY, url) },
                 Strategy("wayback", 16_000) { viaWayback(url) },
             )
             val winner = raceFirst(strategies)
@@ -138,7 +140,7 @@ object ArticleLoader {
     private fun noteFor(kind: String): String? = when (kind) {
         "direct" -> null
         "reader" -> "Полный текст получен через прокси-ридер."
-        "allorigins", "codetabs" -> "Полный текст получен через зеркало-прокси."
+        "allorigins", "codetabs", "corsproxy" -> "Полный текст получен через зеркало-прокси."
         "wayback" -> "Текст получен из архива Wayback Machine."
         else -> null
     }
