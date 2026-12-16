@@ -13,33 +13,13 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
 
 CANDIDATES = [
-    # волна 2: замены для 404/HTML из первой проверки
-    ("ru", "interfax2", "https://www.interfax.ru/rss/news.rss"),
-    ("ru", "tass-com", "https://tass.com/rss"),
-    ("ru", "tass-com2", "https://tass.com/rss/news"),
-    ("ru", "rbc-3", "https://www.rbc.ru/rss/"),
-    ("ru", "kommersant-retry", "https://www.kommersant.ru/rss/news.rss"),
-    ("ru", "kommersant-doc", "https://www.kommersant.ru/rss/doc.rss"),
-    ("ru", "lenta-alt", "https://lenta.ru/rss/news"),
-    ("ua", "pravda-eng", "https://www.pravda.com.ua/eng/rss/"),
-    ("ua", "nv-1", "https://nv.ua/rss.xml"),
-    ("ua", "nv-2", "https://nv.ua/ukr/rss.xml"),
-    ("ua", "lb", "https://lb.ua/rss"),
-    ("ua", "espreso", "https://espreso.tv/rss"),
-    ("ua", "hromadske", "https://hromadske.ua/rss"),
-    ("ua", "ukrinform-3", "https://www.ukrinform.net/rss"),
-    ("ua", "unian-3", "https://www.unian.info/rss"),
-    ("ua", "unian-4", "https://www.unian.net/rss/"),
-    ("ua", "suspilne-2", "https://suspilne.media/rss.xml"),
-    ("ua", "gordon-2", "https://gordonua.com/rss.xml"),
-    ("world", "bbc-europe", "https://feeds.bbci.co.uk/news/world/europe/rss.xml"),
-    ("world", "bbc-ru-index", "https://www.bbc.com/russian/index.xml"),
-    ("world", "dw-ru-2", "https://rss.dw.com/xml/rss-ru"),
-    ("world", "dw-ru-3", "https://www.dw.com/ru/rss"),
-    ("world", "f24-ru-2", "https://www.france24.com/ru/rss/"),
-    ("world", "euronews-ru", "https://ru.euronews.com/rss"),
-    ("world", "euronews-2", "https://www.euronews.com/rss?format=xml"),
-    ("world", "currenttime-2", "https://www.currenttime.tv/api/zkqveqmwl"),
+    # волна 3: повтор с Accept-Language для источников с 403/502
+    ("ru", "kommersant-rl", "https://www.kommersant.ru/rss/news.rss"),
+    ("ru", "meduza-rl", "https://meduza.io/rss"),
+    ("ua", "espreso-rl", "https://espreso.tv/rss"),
+    ("world", "f24-ru-rl", "https://www.france24.com/ru/rss"),
+    ("world", "ap-rl", "https://apnews.com/hub/ap-top-news.rss"),
+    ("world", "currenttime-rl", "https://www.currenttime.tv/rss"),
 ]
 
 
@@ -64,6 +44,7 @@ def probe(item):
         req = urllib.request.Request(url, headers={
             "User-Agent": UA,
             "Accept": "application/rss+xml,application/xml,text/xml,*/*",
+            "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8",
         })
         with urllib.request.urlopen(req, timeout=15) as r:
             status = r.status

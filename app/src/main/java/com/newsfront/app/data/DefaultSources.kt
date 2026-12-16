@@ -4,9 +4,11 @@ package com.newsfront.app.data
  * Источники по умолчанию: российские, украинские и международные,
  * а также тематические подборки Google News.
  *
- * Лента каждого источника независима: если какой-то источник недоступен,
- * приложение просто показывает пометку об ошибке и продолжает работу
- * с остальными.
+ * URL проверены автоматическим пробником (workflow Check feeds):
+ * каждый источник имеет основной URL и запасные варианты — при
+ * недоступности первого пробуются остальные. Если источник всё равно
+ * недоступен, приложение показывает причину («HTTP 404», «таймаут» …)
+ * и продолжает работу с остальными лентами.
  */
 object DefaultSources {
 
@@ -22,13 +24,13 @@ object DefaultSources {
             id = "lenta",
             name = "Лента.ру",
             origin = Origin.RU,
-            url = "https://lenta.ru/rss/news"
+            urls = listOf("https://lenta.ru/rss/news", "https://lenta.ru/rss")
         ),
         SourceDef(
-            id = "meduza",
-            name = "Meduza",
+            id = "interfax",
+            name = "Интерфакс",
             origin = Origin.RU,
-            url = "https://meduza.io/rss"
+            url = "https://www.interfax.ru/rss.asp"
         ),
         SourceDef(
             id = "kommersant",
@@ -37,16 +39,18 @@ object DefaultSources {
             url = "https://www.kommersant.ru/rss/news.rss"
         ),
         SourceDef(
-            id = "tass",
-            name = "ТАСС",
-            origin = Origin.RU,
-            url = "https://tass.ru/rss/v2"
-        ),
-        SourceDef(
             id = "rt",
             name = "RT (рус.)",
             origin = Origin.RU,
             url = "https://www.rt.com/rss/"
+        ),
+        SourceDef(
+            id = "meduza",
+            name = "Meduza",
+            origin = Origin.RU,
+            url = "https://meduza.io/rss",
+            // В РФ заблокирована, вне РФ может отдавать 502 — по умолчанию выключена.
+            enabledByDefault = false
         ),
 
         // --- Украинские ---
@@ -60,19 +64,16 @@ object DefaultSources {
             id = "pravda_ua",
             name = "Украинская правда",
             origin = Origin.UA,
-            url = "https://www.pravda.com.ua/rss/"
+            urls = listOf(
+                "https://www.pravda.com.ua/rss/",
+                "https://www.pravda.com.ua/eng/rss/"
+            )
         ),
         SourceDef(
             id = "unian",
             name = "УНИАН",
             origin = Origin.UA,
-            url = "https://www.unian.net/rss/rus/news.rus.xml"
-        ),
-        SourceDef(
-            id = "liga",
-            name = "Liga.net",
-            origin = Origin.UA,
-            url = "https://www.liga.net/news.xml"
+            url = "https://www.unian.net/rss/"
         ),
 
         // --- Международные ---
@@ -86,7 +87,7 @@ object DefaultSources {
             id = "bbc_ru",
             name = "BBC News (рус.)",
             origin = Origin.WORLD,
-            url = "https://www.bbc.com/russian/rss.xml"
+            url = "https://www.bbc.com/russian/index.xml"
         ),
         SourceDef(
             id = "bbc_world",
@@ -95,10 +96,10 @@ object DefaultSources {
             url = "https://feeds.bbci.co.uk/news/world/rss.xml"
         ),
         SourceDef(
-            id = "dw_ru",
-            name = "Deutsche Welle (рус.)",
+            id = "bbc_europe",
+            name = "BBC Europe",
             origin = Origin.WORLD,
-            url = "https://rss.dw.com/rdf/rss-ru"
+            url = "https://feeds.bbci.co.uk/news/world/europe/rss.xml"
         ),
         SourceDef(
             id = "sky",
@@ -107,10 +108,10 @@ object DefaultSources {
             url = "https://feeds.skynews.com/feeds/rss/world.xml"
         ),
         SourceDef(
-            id = "france24_ru",
-            name = "France 24 (рус.)",
+            id = "euronews_ru",
+            name = "Euronews (рус.)",
             origin = Origin.WORLD,
-            url = "https://www.france24.com/ru/rss"
+            url = "https://ru.euronews.com/rss"
         )
     )
 

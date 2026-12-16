@@ -133,15 +133,7 @@ class NewsRepository private constructor(context: Context) {
     }
 
     private fun fetchOne(url: String): List<ParsedItem> {
-        val request = Request.Builder()
-            .url(url)
-            .header(
-                "User-Agent",
-                "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 " +
-                    "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-            )
-            .header("Accept", "application/rss+xml,application/atom+xml,application/xml,text/xml,*/*")
-            .build()
+        val request = browserRequest(url)
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val body = response.body?.string() ?: throw IOException("пустой ответ")
@@ -151,6 +143,17 @@ class NewsRepository private constructor(context: Context) {
             return items
         }
     }
+
+    private fun browserRequest(url: String): Request = Request.Builder()
+        .url(url)
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        )
+        .header("Accept", "application/rss+xml,application/atom+xml,application/xml,text/xml,*/*")
+        .header("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.8")
+        .build()
 
     private fun describeError(e: Exception): String = when (e) {
         is SocketTimeoutException -> "таймаут"

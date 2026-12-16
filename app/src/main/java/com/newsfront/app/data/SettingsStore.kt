@@ -42,11 +42,34 @@ class SettingsStore(context: Context) {
             .map { it.trim().lowercase(java.util.Locale.ROOT) }
             .filter { it.isNotEmpty() }
 
-    /** Текущий набор включённых источников (с учётом значений по умолчанию). */
+    /**
+     * Текущий набор включённых источников (с учётом значений по умолчанию).
+     * При обновлении со схемы v1 выполняется миграция: добавляются новые
+     * источники, удаляются больше не существующие и Meduza (по умолчанию
+     * выключена — в РФ заблокирована).
+     */
     fun enabledSourceIds(defaults: List<SourceDef>): Set<String> {
+        migrateEnabledIfNeeded(defaults)
         val stored = prefs.getStringSet(KEY_ENABLED, null)
             ?: return defaults.filter { it.enabledByDefault }.map { it.id }.toSet()
         return stored
+    }
+
+    private fun migrateEnabledIfNeeded(defaults: List<SourceDef>) {
+        val version = prefs.getInt(KEY_ENABLED_VERSION, 1)
+        if (version >= 2) return
+        val stored = prefs.getStringSet(KEY_ENABLED, null)
+        if (stored != null) {
+            val currentIds = defaults.map { it.id }.toSet()
+            val newIds = setOf("interfax", "euronews_ru", "bbc_europe")
+            val disabledByPolicy = setOf("meduza")
+            val migrated = stored
+                .filter { it in currentIds && it !in disabledByPolicy }
+                .toMutableSet()
+            migrated += newIds.intersect(currentIds)
+            prefs.edit().putStringSet(KEY_ENABLED, migrated).apply()
+        }
+        prefs.edit().putInt(KEY_ENABLED_VERSION, 2).apply()
     }
 
     fun setEnabledSourceIds(ids: Set<String>) {
@@ -102,6 +125,7 @@ class SettingsStore(context: Context) {
         private const val KEY_ENABLED = "enabled_ids"
         private const val KEY_CUSTOM = "custom_sources"
         private const val KEY_LAST_NOTIFY = "last_notify"
+        private const val KEY_ENABLED_VERSION = "enabled_version"
 
         const val DEFAULT_KEYWORDS =
             "украин,україн,росси,россия,росія,російськ,росі,путин,путін," +
