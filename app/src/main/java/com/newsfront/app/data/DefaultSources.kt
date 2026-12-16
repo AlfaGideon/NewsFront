@@ -36,7 +36,10 @@ object DefaultSources {
             id = "kommersant",
             name = "Коммерсантъ",
             origin = Origin.RU,
-            url = "https://www.kommersant.ru/rss/news.rss"
+            url = "https://www.kommersant.ru/rss/news.rss",
+            // Сайт отдаёт 403 частью IP (проверено из дата-центра) —
+            // включите вручную, если лента открывается на вашем устройстве.
+            enabledByDefault = false
         ),
         SourceDef(
             id = "rt",
@@ -74,6 +77,12 @@ object DefaultSources {
             name = "УНИАН",
             origin = Origin.UA,
             url = "https://www.unian.net/rss/"
+        ),
+        SourceDef(
+            id = "espreso",
+            name = "Еспресо",
+            origin = Origin.UA,
+            url = "https://espreso.tv/rss"
         ),
 
         // --- Международные ---
