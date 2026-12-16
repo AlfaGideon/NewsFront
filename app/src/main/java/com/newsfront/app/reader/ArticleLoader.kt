@@ -1,16 +1,15 @@
 package com.newsfront.app.reader
 
-import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
+import org.jsoup.Jsoup
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** Загруженный текст статьи: параграфы + пояснение о качестве источника. */
+/** Загруженный текст статьи: абзацы + пояснение о качестве источника. */
 data class LoadedArticle(
     val paragraphs: List<String>,
     val note: String? = null,
@@ -20,10 +19,11 @@ data class LoadedArticle(
  * Загрузка и извлечение текста статьи.
  *
  * Порядок попыток:
- *  1. прямой запрос страницы (сайт как есть);
+ *  1. прямой запрос страницы (сайт как есть), извлечение через jsoup
+ *     с многослойными селекторами (article / itemprop / классы корпуса);
  *  2. прокси-ридер r.jina.ai — читает страницу на своей стороне:
- *     работает для сайтов, заблокированных из РФ (BBC, Sky), и для
- *     страниц, которые требуют JavaScript;
+ *     работает для сайтов, заблокированных из РФ (BBC, Sky) и для
+ *     страниц, которые требуют JavaScript (кулдаун по доменам);
  *  3. описание из RSS (последний резерв, с пометкой).
  */
 object ArticleLoader {
@@ -35,14 +35,15 @@ object ArticleLoader {
         .followSslRedirects(true)
         .build()
 
-    private val jinaCooldownUntil = java.util.concurrent.atomic.AtomicLong(0)
+    /** Кулдауны прокси-ридера: домен → время, до которого пропускаем. */
+    private val jinaCooldowns = ConcurrentHashMap<String, Long>()
 
     /** Загрузка текста с сайта, затем через ридер-прокси, затем из RSS. */
     suspend fun load(url: String, fallback: String): LoadedArticle = withContext(Dispatchers.IO) {
         val direct = try {
             val html = fetch(url)
             val paragraphs = extract(html, url)
-            if (paragraphs.isEmpty()) throw IllegalStateException("empty extraction")
+            if (paragraphs.isEmpty()) throw IllegalStateException("пустая вычитка текста")
             LoadedArticle(paragraphs, null)
         } catch (e: CancellationException) {
             throw e
@@ -77,11 +78,17 @@ object ArticleLoader {
 
     /**
      * Прокси-ридер: https://r.jina.ai/<url> возвращает текст статьи.
-     * Если запрос не прошёл — глобальная пауза 10 минут, чтобы не
-     * ждать таймаут на каждой статье.
+     * Кулдаун — по доменам (5 минут): сбой одного сайта не блокирует
+     * чтение остальных.
      */
     private fun fetchViaReader(url: String): String? {
-        if (System.currentTimeMillis() < jinaCooldownUntil.get()) return null
+        val host = try {
+            java.net.URI(url).host ?: "unknown"
+        } catch (e: Exception) {
+            "unknown"
+        }
+        val now = System.currentTimeMillis()
+        if (now < (jinaCooldowns[host] ?: 0L)) return null
         return try {
             val request = Request.Builder()
                 .url("https://r.jina.ai/$url")
@@ -91,16 +98,17 @@ object ArticleLoader {
             client.newCall(request).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 if (resp.code == 200 && body.length > 400) {
+                    jinaCooldowns.remove(host)
                     body
                 } else {
-                    jinaCooldownUntil.set(System.currentTimeMillis() + 10 * 60_000)
+                    jinaCooldowns[host] = now + 5 * 60_000
                     null
                 }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            jinaCooldownUntil.set(System.currentTimeMillis() + 10 * 60_000)
+            jinaCooldowns[host] = now + 5 * 60_000
             null
         }
     }
@@ -147,79 +155,82 @@ object ArticleLoader {
         }
     }
 
+    /**
+     * Извлечение абзацев через jsoup: слой за слоем — от строгих
+     * селекторов корпуса (article, itemprop, классы вроде b-text) до
+     * всех <p> и, в крайнем случае, до разбивки текста тела по
+     * предложениям. Так страницы вроде Ленты (разметка b-text)
+     * не проваливаются.
+     */
     private fun extract(html: String, pageUrl: String): List<String> {
-        val factory = XmlPullParserFactory.newInstance()
-        factory.isNamespaceAware = false
-        val parser = factory.newPullParser()
-        parser.setInput(html.reader())
+        val doc = Jsoup.parse(html, pageUrl)
+        doc.select(
+            "script, style, noscript, svg, iframe, form, nav, header, footer, aside, " +
+                ".share, .social, .subscribe, .newsletter, .cookie, .comments, .comment, " +
+                ".related, .recommend, .adv, .advertisement, .banner, .widget, .menu, " +
+                ".popup, .modal, .breadcrumbs, .tags",
+        ).remove()
 
-        val buffer = StringBuilder()
-        var insideArticle = false
-        var skipDepth = 0
-
-        var event = parser.eventType
-        while (event != XmlPullParser.END_DOCUMENT) {
-            when (event) {
-                XmlPullParser.START_TAG -> {
-                    val name = parser.name.lowercase()
-                    if (name == "script" || name == "style" || name == "noscript") skipDepth++
-                    if (skipDepth == 0) {
-                        val cls = parser.getAttributeValue(null, "class").orEmpty()
-                        val id = parser.getAttributeValue(null, "id").orEmpty()
-                        val looksArticle =
-                            name == "article" ||
-                                id.contains("content", ignoreCase = true) ||
-                                id.contains("article", ignoreCase = true) ||
-                                cls.contains("article", ignoreCase = true) ||
-                                cls.contains("content", ignoreCase = true) ||
-                                cls.contains("story", ignoreCase = true) ||
-                                cls.contains("entry-content", ignoreCase = true) ||
-                                cls.contains("body", ignoreCase = true)
-                        if (looksArticle) insideArticle = true
-                        if (insideArticle && name == "p") buffer.append('\n')
-                    }
-                }
-                XmlPullParser.END_TAG -> {
-                    val name = parser.name.lowercase()
-                    if (skipDepth > 0 && (name == "script" || name == "style" || name == "noscript")) {
-                        skipDepth--
-                    } else if (skipDepth == 0 && name == "p") {
-                        buffer.append('\n')
-                    }
-                }
-                XmlPullParser.TEXT -> {
-                    if (skipDepth == 0) {
-                        val text = parser.text ?: ""
-                        buffer.append(
-                            HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_COMPACT),
-                        )
-                    }
-                }
-            }
-            event = parser.next()
+        val layers = listOf(
+            "article p",
+            "[itemprop=articleBody] p",
+            ".b-text p",
+            ".article__body p",
+            ".article-body p",
+            ".story-body p",
+            "[class*=article] p",
+            "[class*=story] p",
+            "[class*=content] p",
+            "[id*=content] p",
+            "[id*=article] p",
+        )
+        var paragraphs: List<String> = emptyList()
+        for (selector in layers) {
+            paragraphs = doc.select(selector)
+                .map { it.text().trim() }
+                .filter { it.length >= 60 }
+            if (paragraphs.size >= 2) break
+        }
+        if (paragraphs.isEmpty()) {
+            paragraphs = doc.select("p").map { it.text().trim() }.filter { it.length >= 60 }
+        }
+        if (paragraphs.isEmpty()) {
+            paragraphs = chunkText(doc.body()?.text().orEmpty())
         }
 
-        return splitToParagraphs(buffer.toString())
-            .filterNot { it.length < 60 }
-            .let { cleanArticle(it, pageUrl) }
-            .take(60)
+        return cleanArticle(paragraphs.distinct(), pageUrl).take(60)
+    }
+
+    /** Последний рубеж: весь текст тела → связки предложений. */
+    private fun chunkText(text: String): List<String> {
+        if (text.isBlank()) return emptyList()
+        val sentences = text.split(Regex("(?<=[.!?…])\\s+"))
+        val chunks = mutableListOf<String>()
+        val current = StringBuilder()
+        for (sentence in sentences) {
+            if (current.length + sentence.length > 400 && current.length >= 120) {
+                chunks += current.toString().trim()
+                current.setLength(0)
+            }
+            current.append(sentence).append(' ')
+        }
+        if (current.isNotBlank()) chunks += current.toString().trim()
+        return chunks.filter { it.length >= 60 }
     }
 
     private fun cleanArticle(paragraphs: List<String>, pageUrl: String): List<String> {
-        val domain = pageUrl.substringAfter("://").substringBefore("/").removePrefix("www.")
-        val tail = domain.split('.').firstOrNull().orEmpty()
-        val junk = listOf("подписаться", "поделиться", "реклама", "рекомендуем", "читайте также",
-            "читайте также", "subscribe", "newsletter", "sign up", "share", "advertisement",
-            "cookie", "comments", "correction", "all rights reserved")
+        val junk = listOf(
+            "подписаться", "поделиться", "реклама", "рекомендуем", "читайте также",
+            "подпишитесь", "subscribe", "newsletter", "sign up", "share",
+            "advertisement", "cookie", "comments", "correction", "all rights reserved",
+        )
         return paragraphs
             .map { it.trim().replace(Regex("\\s+"), " ") }
             .filter {
                 it.length >= 60 &&
                     !it.contains("Синхронная запись", ignoreCase = true) &&
-                    !it.contains("подпишитесь", ignoreCase = true) &&
                     !junk.any { j -> it.lowercase().contains(j) } &&
-                    !it.contains("©", ignoreCase = true) &&
-                    !(tail.length in 2..12 && it.contains("BBC", ignoreCase = false) && it.length < 120) &&
+                    !it.contains("©") &&
                     !(it.length < 100 && it.contains("RSS", ignoreCase = true))
             }
     }

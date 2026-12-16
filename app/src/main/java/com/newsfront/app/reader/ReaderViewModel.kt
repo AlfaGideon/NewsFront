@@ -81,7 +81,11 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
                     note = if (fallback.isNotEmpty()) {
                         "Страница недоступна — показано описание из ленты."
                     } else null,
-                    error = if (fallback.isEmpty()) describe(e) else null
+                    // Это ошибка ЗАГРУЗКИ текста, а не перевода —
+                    // подпись должна быть честной.
+                    error = if (fallback.isEmpty()) {
+                        "текст статьи недоступен" + shortCause(e)
+                    } else null
                 )
                 onOriginalsReady(null)
             }
@@ -177,6 +181,15 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             .filter { it.length >= 30 }
             .ifEmpty { if (text.isNotBlank()) listOf(text) else emptyList() }
 
-    private fun describe(e: Exception): String =
-        TranslationService.describeError(e)
+    /** Короткая причина сбоя загрузки для строки ошибки. */
+    private fun shortCause(e: Exception): String {
+        val cause = when (e) {
+            is java.net.SocketTimeoutException -> "таймаут"
+            is java.net.UnknownHostException -> "нет доступа к сети"
+            is javax.net.ssl.SSLException -> "ошибка SSL"
+            is java.io.IOException -> e.message?.take(30) ?: "ошибка сети"
+            else -> e.message?.take(40) ?: ""
+        }
+        return if (cause.isBlank()) "" else " ($cause)"
+    }
 }
