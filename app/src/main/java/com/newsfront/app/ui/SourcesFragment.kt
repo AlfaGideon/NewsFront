@@ -1,0 +1,189 @@
+package com.newsfront.app.ui
+
+import android.os.Bundle
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioGroup
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.newsfront.app.R
+import com.newsfront.app.data.Origin
+import com.newsfront.app.data.SettingsStore
+import com.newsfront.app.data.SourceDef
+import com.newsfront.app.databinding.FragmentSourcesBinding
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * Раздел «Источники»: включение/выключение лент, статусы загрузки,
+ * добавление и удаление своих RSS-источников.
+ * Настройки вынесены в отдельный раздел «Настройки».
+ */
+class SourcesFragment : Fragment(R.layout.fragment_sources) {
+
+    private val viewModel: MainViewModel by activityViewModels()
+    private var binding: FragmentSourcesBinding? = null
+    private lateinit var settings: SettingsStore
+
+    private lateinit var defaultAdapter: SourceAdapter
+    private lateinit var customAdapter: SourceAdapter
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val b = FragmentSourcesBinding.bind(view)
+        binding = b
+        settings = SettingsStore(requireContext())
+
+        defaultAdapter = SourceAdapter(onToggle = ::toggleSource)
+        customAdapter = SourceAdapter(onToggle = ::toggleSource, onLongClick = ::confirmRemove)
+
+        b.recyclerDefaults.layoutManager = LinearLayoutManager(requireContext())
+        b.recyclerDefaults.adapter = defaultAdapter
+        b.recyclerDefaults.isNestedScrollingEnabled = false
+
+        b.recyclerCustom.layoutManager = LinearLayoutManager(requireContext())
+        b.recyclerCustom.adapter = customAdapter
+        b.recyclerCustom.isNestedScrollingEnabled = false
+
+        b.addSourceButton.setOnClickListener { showAddDialog() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { render() }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    private fun allSources(): List<SourceDef> =
+        com.newsfront.app.data.NewsRepository.getInstance(requireContext()).allSources()
+
+    private fun render() {
+        val b = binding ?: return
+        val all = allSources()
+        val enabled = settings.enabledSourceIds(all)
+        val failed = viewModel.state.value.failedSources
+
+        val defaults = all.filter { !it.custom }
+        val customs = all.filter { it.custom }
+
+        defaultAdapter.submitList(
+            defaults.map { SourceAdapter.Item(it, it.id in enabled, failed[it.id]) }
+        )
+        customAdapter.submitList(
+            customs.map { SourceAdapter.Item(it, it.id in enabled, failed[it.id]) }
+        )
+
+        b.customHint.visibility = if (customs.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun toggleSource(source: SourceDef, enabled: Boolean) {
+        val all = allSources()
+        val current = settings.enabledSourceIds(all).toMutableSet()
+        if (enabled) current.add(source.id) else current.remove(source.id)
+        settings.setEnabledSourceIds(current)
+        render()
+    }
+
+    private fun confirmRemove(source: SourceDef) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.remove_source_title)
+            .setMessage(getString(R.string.remove_source_message, source.name))
+            .setPositiveButton(R.string.remove) { _, _ ->
+                settings.removeCustomSource(source.id)
+                render()
+                viewModel.refresh()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showAddDialog() {
+        val density = resources.displayMetrics.density
+        val pad = (16 * density).toInt()
+
+        val container = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, 0, pad, 0)
+        }
+        val nameInput = EditText(requireContext()).apply { hint = getString(R.string.hint_source_name) }
+        val urlInput = EditText(requireContext()).apply {
+            hint = getString(R.string.hint_source_url)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val originGroup = RadioGroup(requireContext()).apply {
+            orientation = RadioGroup.HORIZONTAL
+            addRadio(R.string.filter_ru, Origin.RU, checked = true)
+            addRadio(R.string.filter_ua, Origin.UA, checked = false)
+            addRadio(R.string.filter_world, Origin.WORLD, checked = false)
+        }
+        container.addView(nameInput)
+        container.addView(urlInput)
+        container.addView(originGroup)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.add_source_title)
+            .setView(container)
+            .setPositiveButton(R.string.add) { _, _ ->
+                val name = nameInput.text.toString().trim()
+                val url = urlInput.text.toString().trim()
+                val origin = when (originGroup.checkedRadioButtonId) {
+                    R.id.radio_origin_ua -> Origin.UA
+                    R.id.radio_origin_world -> Origin.WORLD
+                    else -> Origin.RU
+                }
+                if (name.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                    Toast.makeText(requireContext(), R.string.add_source_invalid, Toast.LENGTH_SHORT)
+                        .show()
+                    return@setPositiveButton
+                }
+                settings.addCustomSource(
+                    SourceDef(
+                        id = "custom_${UUID.randomUUID()}",
+                        name = name,
+                        origin = origin,
+                        url = url,
+                        custom = true
+                    )
+                )
+                render()
+                viewModel.refresh()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun RadioGroup.addRadio(
+        labelRes: Int,
+        origin: Origin,
+        checked: Boolean
+    ) {
+        val button = android.widget.RadioButton(requireContext()).apply {
+            id = when (origin) {
+                Origin.RU -> R.id.radio_origin_ru
+                Origin.UA -> R.id.radio_origin_ua
+                Origin.WORLD -> R.id.radio_origin_world
+            }
+            setText(labelRes)
+            isChecked = checked
+        }
+        addView(button)
+    }
+
+    override fun onDestroyView() {
+        binding = null
+        super.onDestroyView()
+    }
+}

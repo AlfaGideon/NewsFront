@@ -1,0 +1,76 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          join_ann() { sed 's/%/%%/g' | awk 'BEGIN{ORS=""} NR>1{print "%0A"} {print}'; }
+          ERRORS=$(grep -E "^e: |error: |invalid symbol|Failed to parse|Exception" build.log | head -40 | join_ann)
+          echo "::error title=Build failed::${ERRORS:-No detailed errors found. See log tail.}"
+          TAIL=$(tail -25 build.log | join_ann)
+          echo "::error title=Log tail::${TAIL}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewsFront-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK to apk branch
+        if: success()
+        run: |
+          set -e
+          cp app/build/outputs/apk/debug/app-debug.apk NewsFront-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan apk
+          git rm -rf --quiet .
+          git add -f NewsFront-debug.apk
+          git commit -q -m "NewsFront debug APK ${{ github.sha }}"
+          git push -qf origin HEAD:apk
+
+      - name: Publish continuous release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh release view continuous --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create continuous --repo "$GITHUB_REPOSITORY" \
+              --prerelease --title "NewsFront (continuous)" \
+              --notes "Автоматическая сборка debug APK из ветки по умолчанию."
+          gh release upload continuous app/build/outputs/apk/debug/app-debug.apk#NewsFront-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --clobber
