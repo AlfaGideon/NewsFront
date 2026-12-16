@@ -1,0 +1,258 @@
+[
+ {
+  "name": "google",
+  "kind": "gtx-gapis",
+  "target": "https://translate.googleapis.com/translate_a/single",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "google",
+  "kind": "gtx-tgoogle",
+  "target": "https://translate.google.com/translate_a/single",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "libre",
+  "kind": "lt-terraprint",
+  "target": "https://translate.terraprint.co",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The talks continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "libre",
+  "kind": "lt-vern",
+  "target": "https://lt.vern.cc",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "libre",
+  "kind": "lt-fedilab",
+  "target": "https://translate.fedilab.app",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "libre",
+  "kind": "lt-pussthecat",
+  "target": "https://libretranslate.pussthecat.org",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "libre",
+  "kind": "lt-distantcat",
+  "target": "https://lt.distantcat.com",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The talks continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ },
+ {
+  "name": "mymemory",
+  "kind": "mymemory",
+  "target": "https://api.mymemory.translated.net/get",
+  "status": "OK",
+  "results": [
+   {
+    "pair": "en-ru",
+    "ok": true,
+    "out": "Встреча завершилась без достижения соглашения между сторонами.",
+    "err": ""
+   },
+   {
+    "pair": "uk-ru",
+    "ok": true,
+    "out": "Президент сообщил о новых обстрелах вдоль линии фронта.",
+    "err": ""
+   },
+   {
+    "pair": "ru-uk",
+    "ok": true,
+    "out": "Сторона обговорила умови припинення вогню наступного тижня.",
+    "err": ""
+   },
+   {
+    "pair": "ru-en",
+    "ok": true,
+    "out": "The negotiations continued on Tuesday behind closed doors.",
+    "err": ""
+   }
+  ]
+ }
+]
