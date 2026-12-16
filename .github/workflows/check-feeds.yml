@@ -2,6 +2,12 @@ name: Check feeds
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - 'scripts/probe_feeds.py'
+      - '.github/workflows/check-feeds.yml'
+      - 'app/src/main/java/com/newsfront/app/data/DefaultSources.kt'
 
 permissions:
   contents: write
