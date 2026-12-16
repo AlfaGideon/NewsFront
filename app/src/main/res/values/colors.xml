@@ -10,4 +10,5 @@
     <color name="origin_ua_fg">#01579B</color>
     <color name="origin_world_bg">#ECEFF1</color>
     <color name="origin_world_fg">#455A64</color>
+    <color name="tension_high">#C62828</color>
 </resources>

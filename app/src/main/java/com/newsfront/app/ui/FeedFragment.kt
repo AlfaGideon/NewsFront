@@ -19,7 +19,7 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
 
     private val viewModel: MainViewModel by activityViewModels()
     private var binding: FragmentFeedBinding? = null
-    private val adapter = ArticleAdapter()
+    private val adapter = ArticleAdapter(onClick = { openInReader(it) })
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -73,12 +73,21 @@ class FeedFragment : Fragment(R.layout.fragment_feed) {
             parts += getString(R.string.status_updated, time)
         }
         parts += getString(R.string.status_count, list.size)
-        if (state.failedSourceIds.isNotEmpty()) {
-            parts += getString(R.string.status_failed, state.failedSourceIds.size)
+        if (state.failedSources.isNotEmpty()) {
+            val names = state.failedSources.keys.mapNotNull { id ->
+                viewModelSourceName(id)
+            }.take(3)
+            val label = if (names.isNotEmpty()) names.joinToString(", ")
+            else state.failedSources.size.toString()
+            parts += getString(R.string.status_failed_detail, label)
         }
         if (state.error != null) parts += state.error
         b.statusText.text = parts.joinToString("  ·  ")
     }
+
+    private fun viewModelSourceName(id: String): String? =
+        com.newsfront.app.data.NewsRepository.getInstance(requireContext())
+            .allSources().find { it.id == id }?.name
 
     override fun onDestroyView() {
         binding = null

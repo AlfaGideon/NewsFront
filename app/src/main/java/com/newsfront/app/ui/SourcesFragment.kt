@@ -79,16 +79,16 @@ class SourcesFragment : Fragment(R.layout.fragment_sources) {
         val b = binding ?: return
         val all = allSources()
         val enabled = settings.enabledSourceIds(all)
-        val failed = viewModel.state.value.failedSourceIds
+        val failed = viewModel.state.value.failedSources
 
         val defaults = all.filter { !it.custom }
         val customs = all.filter { it.custom }
 
         defaultAdapter.submitList(
-            defaults.map { SourceAdapter.Item(it, it.id in enabled, it.id in failed) }
+            defaults.map { SourceAdapter.Item(it, it.id in enabled, failed[it.id]) }
         )
         customAdapter.submitList(
-            customs.map { SourceAdapter.Item(it, it.id in enabled, it.id in failed) }
+            customs.map { SourceAdapter.Item(it, it.id in enabled, failed[it.id]) }
         )
 
         b.customHint.visibility = if (customs.isEmpty()) View.VISIBLE else View.GONE

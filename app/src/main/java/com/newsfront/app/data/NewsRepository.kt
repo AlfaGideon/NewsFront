@@ -2,6 +2,11 @@ package com.newsfront.app.data
 
 import android.content.Context
 import com.newsfront.app.analysis.TensionAnalyzer
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -9,18 +14,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 
 /**
  * Загрузка и объединение новостных лент.
  *
  * - опрашивает все включённые источники параллельно;
+ * - при недоступности основного URL пробует запасные ([SourceDef.urls]);
  * - фильтрует материалы по ключевым словам темы;
  * - оценивает напряжённость каждого материала;
- * - при недоступности источника сохраняет его прежние материалы из кэша;
- * - результат пишет в офлайн-кэш.
+ * - при неудаче сохраняет прежние материалы источника из кэша;
+ * - возвращает краткую причину ошибки по каждому источнику.
  */
 class NewsRepository private constructor(context: Context) {
 
@@ -31,6 +35,8 @@ class NewsRepository private constructor(context: Context) {
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
         .build()
 
     /** Все источники: встроенные + пользовательские. */
@@ -48,7 +54,7 @@ class NewsRepository private constructor(context: Context) {
         val previous = cache.load()
         val previousIds = previous.mapTo(HashSet()) { it.id }
 
-        val failedIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+        val failed = java.util.Collections.synchronizedMap(mutableMapOf<String, String>())
         val fetched = java.util.Collections.synchronizedList(mutableListOf<Article>())
 
         if (enabled.isNotEmpty()) {
@@ -81,8 +87,8 @@ class NewsRepository private constructor(context: Context) {
                                     tension = TensionAnalyzer.score("$displayTitle. ${item.description}")
                                 )
                             }
-                        } catch (_: Exception) {
-                            failedIds += src.id
+                        } catch (e: Exception) {
+                            failed[src.id] = describeError(e)
                         }
                     }
                 }.awaitAll()
@@ -92,8 +98,9 @@ class NewsRepository private constructor(context: Context) {
         // Слияние: свежие материалы + прежние материалы из недоступных источников.
         val merged = LinkedHashMap<String, Article>()
         fetched.forEach { merged.putIfAbsent(it.id, it) }
-        if (failedIds.isNotEmpty()) {
-            previous.filter { it.sourceId in failedIds }.forEach { merged.putIfAbsent(it.id, it) }
+        if (failed.isNotEmpty()) {
+            previous.filter { it.sourceId in failed.keys }
+                .forEach { merged.putIfAbsent(it.id, it) }
         }
 
         val now = System.currentTimeMillis()
@@ -107,25 +114,50 @@ class NewsRepository private constructor(context: Context) {
 
         FeedResult(
             articles = articles,
-            failedSourceIds = failedIds.toSet(),
+            failedSources = failed.toMap(),
             newCount = newCount
         )
     }
 
+    /** Пробует URL источника по очереди, пока один не отдаст валидную ленту. */
     private fun fetchAndParse(src: SourceDef): List<ParsedItem> {
+        var lastError: Exception = IOException("нет URL")
+        for (url in src.urls) {
+            try {
+                return fetchOne(url)
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError
+    }
+
+    private fun fetchOne(url: String): List<ParsedItem> {
         val request = Request.Builder()
-            .url(src.url)
+            .url(url)
             .header(
                 "User-Agent",
-                "Mozilla/5.0 (Linux; Android 12) NewsFront/1.0 (+rss-reader)"
+                "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 " +
+                    "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             )
+            .header("Accept", "application/rss+xml,application/atom+xml,application/xml,text/xml,*/*")
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val body = response.body?.string() ?: throw IOException("empty body")
-            if (body.isBlank()) throw IOException("empty body")
-            return RssParser.parse(body)
+            val body = response.body?.string() ?: throw IOException("пустой ответ")
+            if (body.isBlank()) throw IOException("пустой ответ")
+            val items = RssParser.parse(body)
+            if (items.isEmpty()) throw IOException("не RSS (пустая лента)")
+            return items
         }
+    }
+
+    private fun describeError(e: Exception): String = when (e) {
+        is SocketTimeoutException -> "таймаут"
+        is UnknownHostException -> "нет доступа к сети"
+        is SSLException -> "ошибка SSL"
+        is IOException -> e.message?.take(40) ?: "ошибка сети"
+        else -> e.javaClass.simpleName
     }
 
     private fun matchesKeywords(text: String, keywords: List<String>): Boolean {

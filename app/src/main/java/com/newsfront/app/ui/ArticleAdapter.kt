@@ -14,9 +14,14 @@ import com.newsfront.app.data.Article
 import com.newsfront.app.data.Origin
 import com.newsfront.app.databinding.ItemArticleBinding
 
-/** Список новостных материалов с оценкой напряжённости. */
+/**
+ * Список новостных материалов с оценкой напряжённости.
+ * По умолчанию клик открывает статью во внутреннем читалке;
+ * если [onClick] не задан — ссылка открывается во внешнем браузере.
+ */
 class ArticleAdapter(
-    private val compact: Boolean = false
+    private val compact: Boolean = false,
+    private val onClick: ((Article) -> Unit)? = null
 ) : ListAdapter<Article, ArticleAdapter.VH>(DIFF) {
 
     class VH(val binding: ItemArticleBinding) : RecyclerView.ViewHolder(binding.root)
@@ -73,11 +78,16 @@ class ArticleAdapter(
         b.tensionPill.setTextColor(pillFg)
 
         holder.itemView.setOnClickListener {
-            try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.link))
-                it.context.startActivity(intent)
-            } catch (_: Exception) {
-                Toast.makeText(it.context, R.string.open_link_error, Toast.LENGTH_SHORT).show()
+            val handler = onClick
+            if (handler != null) {
+                handler(article)
+            } else {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.link))
+                    it.context.startActivity(intent)
+                } catch (_: Exception) {
+                    Toast.makeText(it.context, R.string.open_link_error, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }

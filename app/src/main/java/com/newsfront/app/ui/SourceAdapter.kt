@@ -22,7 +22,8 @@ class SourceAdapter(
     data class Item(
         val source: SourceDef,
         val enabled: Boolean,
-        val failed: Boolean
+        /** Краткая причина ошибки или null, если источник доступен. */
+        val error: String? = null
     )
 
     class VH(val binding: ItemSourceBinding) : RecyclerView.ViewHolder(binding.root)
@@ -47,13 +48,13 @@ class SourceAdapter(
         b.originBadge.setTextColor(badgeFg)
 
         b.status.text = when {
-            item.failed -> ctx.getString(R.string.source_status_error)
+            item.error != null -> ctx.getString(R.string.source_error_detail, item.error)
             item.enabled -> ctx.getString(R.string.source_status_ok)
             else -> ctx.getString(R.string.source_status_off)
         }
         b.status.setTextColor(
             when {
-                item.failed -> 0xFFC62828.toInt()
+                item.error != null -> 0xFFC62828.toInt()
                 item.enabled -> 0xFF2E7D32.toInt()
                 else -> 0xFF9E9E9E.toInt()
             }

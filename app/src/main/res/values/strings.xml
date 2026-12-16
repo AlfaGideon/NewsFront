@@ -63,4 +63,13 @@
     <string name="notifications_title">Уведомления о сводке</string>
     <string name="refresh_now">Обновить сейчас</string>
     <string name="refresh_started">Обновление запущено</string>
+
+    <!-- Читалка -->
+    <string name="translate_ru">На рус.</string>
+    <string name="translate_en">На англ.</string>
+    <string name="translate_original">Оригинал</string>
+    <string name="translate_toggle">Перевод</string>
+    <string name="translate_progress">Перевод %1$d/%2$d</string>
+    <string name="source_error_detail">ошибка: %1$s</string>
+    <string name="status_failed_detail">Недоступно: %1$s</string>
 </resources>

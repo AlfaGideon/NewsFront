@@ -21,7 +21,10 @@ class AssessmentFragment : Fragment(R.layout.fragment_assessment) {
 
     private val viewModel: MainViewModel by activityViewModels()
     private var binding: FragmentAssessmentBinding? = null
-    private val topAdapter = ArticleAdapter(compact = true)
+    private val topAdapter = ArticleAdapter(
+        compact = true,
+        onClick = { openInReader(it) }
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

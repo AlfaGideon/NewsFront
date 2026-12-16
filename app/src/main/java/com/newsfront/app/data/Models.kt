@@ -7,15 +7,29 @@ enum class Origin(val label: String, val short: String) {
     WORLD("Мир", "Мир")
 }
 
-/** Описание RSS-источника. */
+/**
+ * Описание RSS-источника. [urls] — основной URL и запасные варианты:
+ * при недоступности первого пробуются остальные (обход 404/redirect).
+ */
 data class SourceDef(
     val id: String,
     val name: String,
     val origin: Origin,
-    val url: String,
+    val urls: List<String>,
     val enabledByDefault: Boolean = true,
     val custom: Boolean = false
-)
+) {
+    constructor(
+        id: String,
+        name: String,
+        origin: Origin,
+        url: String,
+        enabledByDefault: Boolean = true,
+        custom: Boolean = false
+    ) : this(id, name, origin, listOf(url), enabledByDefault, custom)
+
+    val url: String get() = urls.first()
+}
 
 /** Новостной материал. */
 data class Article(
@@ -34,7 +48,8 @@ data class Article(
 /** Результат обновления ленты. */
 data class FeedResult(
     val articles: List<Article>,
-    val failedSourceIds: Set<String>,
+    /** id источника → краткая причина ошибки («HTTP 404», «таймаут» …). */
+    val failedSources: Map<String, String>,
     val newCount: Int,
     val fetchedAt: Long = System.currentTimeMillis()
 )

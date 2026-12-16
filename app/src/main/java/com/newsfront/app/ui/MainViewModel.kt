@@ -18,7 +18,8 @@ import kotlinx.coroutines.withContext
 data class FeedUiState(
     val loading: Boolean = false,
     val articles: List<Article> = emptyList(),
-    val failedSourceIds: Set<String> = emptySet(),
+    /** id источника → причина ошибки. */
+    val failedSources: Map<String, String> = emptyMap(),
     val updatedAt: Long = 0,
     val error: String? = null,
     val assessed: Assessment? = null
@@ -50,7 +51,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _state.value = FeedUiState(
                     loading = false,
                     articles = result.articles,
-                    failedSourceIds = result.failedSourceIds,
+                    failedSources = result.failedSources,
                     updatedAt = result.fetchedAt,
                     assessed = TensionAnalyzer.assess(result.articles, result.fetchedAt)
                 )
